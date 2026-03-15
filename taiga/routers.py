@@ -240,6 +240,17 @@ router.register(r"history/task", TaskHistory, base_name="task-history")
 router.register(r"history/issue", IssueHistory, base_name="issue-history")
 router.register(r"history/wiki", WikiHistory, base_name="wiki-history")
 
+# VCS Events
+from taiga.projects.vcs.api import EpicVcsEvents
+from taiga.projects.vcs.api import UserStoryVcsEvents
+from taiga.projects.vcs.api import TaskVcsEvents
+from taiga.projects.vcs.api import IssueVcsEvents
+
+router.register(r"vcs/events/epic", EpicVcsEvents, base_name="epic-vcs-events")
+router.register(r"vcs/events/userstory", UserStoryVcsEvents, base_name="userstory-vcs-events")
+router.register(r"vcs/events/task", TaskVcsEvents, base_name="task-vcs-events")
+router.register(r"vcs/events/issue", IssueVcsEvents, base_name="issue-vcs-events")
+
 # Contact
 from taiga.projects.contact.api import ContactViewSet
 router.register(r"contact", ContactViewSet, base_name="contact")

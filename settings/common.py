@@ -332,6 +332,7 @@ INSTALLED_APPS = [
     "taiga.projects.references",
     "taiga.projects.custom_attributes",
     "taiga.projects.history",
+    "taiga.projects.vcs",
     "taiga.projects.notifications",
     "taiga.projects.attachments",
     "taiga.projects.likes",

@@ -19,7 +19,8 @@ from taiga.projects.notifications.services import send_notifications
 from taiga.hooks.exceptions import ActionSyntaxException
 from taiga.users.models import AuthData
 
-from taiga.base.utils import json
+from taiga.projects.vcs.services import create_vcs_event
+from taiga.projects.vcs.choices import VcsEventType
 
 
 ISSUE_ACTION_CREATE = "ISSUE_CREATE"
@@ -42,6 +43,10 @@ class BaseEventHook:
         if hasattr(self.project, "modules_config"):
             return self.project.modules_config.config.get(self.platform_slug, {})
         return {}
+
+    @property
+    def notifications_enabled(self):
+        return self.config.get("notifications_enabled", True)
 
     def ignore(self):
         return False
@@ -95,7 +100,8 @@ class BaseIssueCommentEventHook(BaseEventHook):
 
         for item in list(issues) + list(tasks) + list(uss):
             snapshot = take_snapshot(item, comment=comment, user=self.get_user(data["user_id"], self.platform_slug))
-            send_notifications(item, history=snapshot)
+            if self.notifications_enabled:
+                send_notifications(item, history=snapshot)
 
 
 class BaseIssueEventHook(BaseEventHook):
@@ -196,7 +202,8 @@ class BaseIssueEventHook(BaseEventHook):
         comment = self.generate_create_issue_comment(**data)
 
         snapshot = take_snapshot(issue, comment=comment, user=user)
-        send_notifications(issue, history=snapshot)
+        if self.notifications_enabled:
+            send_notifications(issue, history=snapshot)
 
     def _update_issue(self, data):
         issue = self.get_issue(data)
@@ -214,7 +221,8 @@ class BaseIssueEventHook(BaseEventHook):
         comment = self.generate_update_issue_comment(**data)
 
         snapshot = take_snapshot(issue, comment=comment, user=user)
-        send_notifications(issue, history=snapshot)
+        if self.notifications_enabled:
+            send_notifications(issue, history=snapshot)
 
     def _close_issue(self, data):
         issue = self.get_issue(data)
@@ -234,7 +242,8 @@ class BaseIssueEventHook(BaseEventHook):
         comment = self.generate_close_issue_comment(**data)
 
         snapshot = take_snapshot(issue, comment=comment, user=user)
-        send_notifications(issue, history=snapshot)
+        if self.notifications_enabled:
+            send_notifications(issue, history=snapshot)
 
     def _reopen_issue(self, data):
         issue = self.get_issue(data)
@@ -254,7 +263,8 @@ class BaseIssueEventHook(BaseEventHook):
         comment = self.generate_reopen_issue_comment(**data)
 
         snapshot = take_snapshot(issue, comment=comment, user=user)
-        send_notifications(issue, history=snapshot)
+        if self.notifications_enabled:
+            send_notifications(issue, history=snapshot)
 
     def _delete_issue(self, data):
         raise NotImplementedError
@@ -389,7 +399,26 @@ class BasePushEventHook(BaseEventHook):
                 snapshot = take_snapshot(element,
                                          comment=comment,
                                          user=self.get_user(commit["user_id"], self.platform_slug))
-                send_notifications(element, history=snapshot)
+                if self.notifications_enabled:
+                    send_notifications(element, history=snapshot)
+
+                create_vcs_event(
+                    project=self.project,
+                    platform_slug=self.platform_slug,
+                    event_type=VcsEventType.commit,
+                    item_ref=int(ref),
+                    item_type=element.__class__._meta.label_lower,
+                    data={
+                        "commit_id": commit.get("commit_id"),
+                        "commit_url": commit.get("commit_url"),
+                        "commit_message": commit.get("commit_message"),
+                        "commit_short_message": commit.get("commit_short_message"),
+                    },
+                    vcs_user_name=commit.get("user_name"),
+                    vcs_user_url=commit.get("user_url"),
+                    user=self.get_user(commit.get("user_id"), self.platform_slug),
+                )
+
                 consumed_refs.append(ref)
 
             # Reference on commit
@@ -404,5 +433,24 @@ class BasePushEventHook(BaseEventHook):
                 snapshot = take_snapshot(element,
                                          comment=comment,
                                          user=self.get_user(commit['user_id'], self.platform_slug))
-                send_notifications(element, history=snapshot)
+                if self.notifications_enabled:
+                    send_notifications(element, history=snapshot)
+
+                create_vcs_event(
+                    project=self.project,
+                    platform_slug=self.platform_slug,
+                    event_type=VcsEventType.commit,
+                    item_ref=int(ref),
+                    item_type=element.__class__._meta.label_lower,
+                    data={
+                        "commit_id": commit.get("commit_id"),
+                        "commit_url": commit.get("commit_url"),
+                        "commit_message": commit.get("commit_message"),
+                        "commit_short_message": commit.get("commit_short_message"),
+                    },
+                    vcs_user_name=commit.get("user_name"),
+                    vcs_user_url=commit.get("user_url"),
+                    user=self.get_user(commit.get("user_id"), self.platform_slug),
+                )
+
                 consumed_refs.append(ref)
