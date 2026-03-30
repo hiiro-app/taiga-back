@@ -13,8 +13,6 @@ from django.apps import apps
 from django.db import connection
 from django.conf import settings
 
-from psycopg2.extras import execute_values
-
 from taiga.base.utils.thumbnails import get_thumbnail_url, get_thumbnail
 
 from . import models
@@ -136,15 +134,16 @@ def update_order_in_bulk(item: Union["Epic", "UserStory", "Task", "Issue", "Wiki
                      attachment_orders))
 
     # execute query for update order
-    sql = """
-    UPDATE attachments_attachment
-       SET "order" = tmp.new_order::BIGINT
-      FROM (VALUES %s) AS tmp (id, new_order)
-     WHERE tmp.id = attachments_attachment.id
-    """
-
     with connection.cursor() as cursor:
-        execute_values(cursor, sql, data)
+        for attachment_id, new_order in data:
+            cursor.execute(
+                """
+                UPDATE attachments_attachment
+                   SET "order" = %s
+                 WHERE id = %s
+                """,
+                [new_order, attachment_id]
+            )
 
     # Generate response with modified info
     res = ({

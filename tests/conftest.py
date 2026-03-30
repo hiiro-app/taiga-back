@@ -20,6 +20,9 @@ def pytest_runtest_setup(item):
 
 
 def pytest_configure(config):
+    from django.conf import settings
+    if not settings.configured:
+        settings.configure()
     django.setup()
     from taiga.celery import app
     app.conf.task_always_eager = True

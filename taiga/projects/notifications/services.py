@@ -228,7 +228,7 @@ def _resolve_template_name(model: object, *, change_type: int) -> str:
 
 def _make_template_mail(name: str):
     """
-    Helper that creates a adhoc djmail template email
+    Helper that creates a template email
     instance for specified name, and return an instance
     of it.
     """

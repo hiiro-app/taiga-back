@@ -5,7 +5,7 @@
 #
 # Copyright (c) 2021-present Kaleidos INC
 
-import bleach
+import nh3
 
 from django.core import validators as core_validators
 from django.utils.translation import gettext_lazy as _
@@ -52,7 +52,7 @@ class UserValidator(validators.ModelValidator):
 
     def validate_full_name(self, attrs, source):
         value = attrs[source]
-        if value != bleach.clean(value):
+        if value != nh3.clean(value, tags=set()):
             raise ValidationError(_("Invalid full name"))
 
         if re.search(r"http[s]?:", value):

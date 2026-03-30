@@ -46,12 +46,12 @@ def render_project(project, outfile, chunk_size=8190):
 
             if field_name == "issues":
                 value = value.select_related('severity', 'priority', 'type')
-            value = value.prefetch_related('history_entry', 'attachments')
+            value = value.prefetch_related('attachments')
 
             outfile.write('"{}": [\n'.format(field_name).encode())
 
             first_item = True
-            for item in value.iterator():
+            for item in value.iterator(chunk_size=2000):
                 # Avoid writing "," in the last element
                 if not first_item:
                     outfile.write(b",\n")

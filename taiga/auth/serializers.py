@@ -29,7 +29,7 @@
 #   OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 #   SOFTWARE.
 
-import bleach
+import nh3
 import re
 
 from django.core import validators as core_validators
@@ -88,7 +88,7 @@ class BaseRegisterSerializer(serializers.Serializer):
 
     def validate_full_name(self, attrs, source):
         value = attrs[source]
-        if value != bleach.clean(value):
+        if value != nh3.clean(value, tags=set()):
             raise ValidationError(_("Invalid full name"))
 
         if re.search(r"http[s]?:", value):

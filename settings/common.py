@@ -5,7 +5,7 @@
 #
 # Copyright (c) 2021-present Kaleidos INC
 
-import os
+import glob
 import os.path
 import sys
 from datetime import timedelta
@@ -83,9 +83,8 @@ LOGIN_URL = "/auth/login/"
 USE_TZ = True
 
 USE_I18N = True
-USE_L10N = True
-# Language code for this installation. All choices can be found here:
-# http://www.i18nguy.com/unicode/language-identifiers.html
+# Localized formatting is always enabled in Django 5+
+FORMAT_MODULE_PATH = "taiga.base.formats"
 LANGUAGE_CODE = 'en-us'
 
 # Languages we provide translations for, out of the box.
@@ -208,11 +207,6 @@ EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
 CHANGE_NOTIFICATIONS_MIN_INTERVAL = 0  # seconds
 SEND_BULK_EMAILS_WITH_CELERY = True
 
-DJMAIL_REAL_BACKEND = "django.core.mail.backends.console.EmailBackend"
-DJMAIL_SEND_ASYNC = True
-DJMAIL_MAX_RETRY_NUMBER = 3
-DJMAIL_TEMPLATE_EXTENSION = "jinja"
-
 # Events backend
 EVENTS_PUSH_BACKEND = "taiga.events.backends.postgresql.EventsPushBackend"
 # EVENTS_PUSH_BACKEND = "taiga.events.backends.rabbitmq.EventsPushBackend"
@@ -242,7 +236,14 @@ STATICFILES_DIRS = (
 )
 
 # Default storage
-DEFAULT_FILE_STORAGE = "taiga.base.storage.FileSystemStorage"
+STORAGES = {
+    "default": {
+        "BACKEND": "taiga.base.storage.FileSystemStorage"
+    },
+    "staticfiles": {
+        "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"
+    }
+}
 
 FILE_UPLOAD_PERMISSIONS = 0o644
 
@@ -250,22 +251,18 @@ SECRET_KEY = "aw3+t2r(8(0kkrhg8)gx6i96v5^kv%6cfep9wxfom0%7dy0m9e"
 
 TEMPLATES = [
     {
-        "BACKEND": "django_jinja.backend.Jinja2",
-        "DIRS": [
-            os.path.join(BASE_DIR, "templates"),
-        ],
-        "APP_DIRS": True,
+        "BACKEND": "django.template.backends.jinja2.Jinja2",
+        # APP_DIRS=True for built-in Jinja2 backend looks in <app>/jinja2/, but
+        # our templates live in <app>/templates/. Collect them explicitly instead.
+        "DIRS": (
+            [os.path.join(BASE_DIR, "templates")]
+            + glob.glob(os.path.join(BASE_DIR, "taiga", "*", "templates"))
+            + glob.glob(os.path.join(BASE_DIR, "taiga", "*", "*", "templates"))
+        ),
+        "APP_DIRS": False,
         "OPTIONS": {
-            'context_processors': [
-                "django.contrib.auth.context_processors.auth",
-                "django.template.context_processors.request",
-                "django.template.context_processors.i18n",
-                "django.template.context_processors.media",
-                "django.template.context_processors.static",
-                "django.template.context_processors.tz",
-                "django.contrib.messages.context_processors.messages",
-            ],
-            "match_extension": ".jinja",
+            "environment": "taiga.base.jinja2_env.environment",
+            "autoescape": False,
         }
     },
     {
@@ -358,9 +355,6 @@ INSTALLED_APPS = [
     "taiga.webhooks",
     "taiga.importers",
 
-    "djmail",
-    "django_jinja",
-    "django_jinja.contrib._humanize",
     "sr",
     "easy_thumbnails",
 ]

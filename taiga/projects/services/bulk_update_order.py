@@ -10,7 +10,6 @@ from operator import itemgetter
 
 from django.db import transaction, connection
 from django.core.exceptions import ObjectDoesNotExist
-from psycopg2.extras import execute_values
 
 from taiga.events import events
 from taiga.projects import models
@@ -234,13 +233,16 @@ def bulk_update_severity_order(project, user, data):
 @transaction.atomic
 def bulk_update_swimlane_order(project, user, data):
     with connection.cursor() as curs:
-        execute_values(curs,
-                       """
-                       UPDATE projects_swimlane
-                       SET "order" = tmp.new_order
-                       FROM (VALUES %s) AS tmp (id, new_order)
-                       WHERE tmp.id = projects_swimlane.id""",
-                       data)
+        # Use standard Django cursor.execute for compatibility
+        for swimlane_id, new_order in data:
+            curs.execute(
+                """
+                UPDATE projects_swimlane
+                SET "order" = %s
+                WHERE id = %s
+                """,
+                [new_order, swimlane_id]
+            )
 
         # Send event related to swimlane changes
         swimlane_ids = tuple(map(itemgetter(0), data))
@@ -288,11 +290,13 @@ def update_order_and_swimlane(swimlane_to_be_deleted, move_to_swimlane):
     data = list(zip(ordered_swimlane_ids, ordered_uss_ids, new_indexes))
 
     with connection.cursor() as curs:
-        execute_values(curs,
-                       """
-                       UPDATE userstories_userstory
-                       SET kanban_order = tmp.new_order,
-                           swimlane_id = tmp.sid
-                       FROM (VALUES %s) AS tmp (sid, ussid, new_order)
-                       WHERE tmp.ussid = userstories_userstory.id""",
-                       data)
+        for sid, ussid, new_order in data:
+            curs.execute(
+                """
+                UPDATE userstories_userstory
+                   SET kanban_order = %s,
+                       swimlane_id = %s
+                 WHERE id = %s
+                """,
+                [new_order, sid, ussid]
+            )

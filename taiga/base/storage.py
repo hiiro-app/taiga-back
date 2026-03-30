@@ -10,7 +10,7 @@ import errno
 from django.conf import settings
 from django.core.files import storage
 
-import django_sites as sites
+from taiga.base import sites
 import os
 
 class FileSystemStorage(storage.FileSystemStorage):

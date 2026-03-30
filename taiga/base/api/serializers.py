@@ -723,9 +723,7 @@ class ModelSerializer((six.with_metaclass(SerializerMetaclass, BaseSerializer)))
         models.URLField: URLField,
         models.SlugField: SlugField,
         models.TextField: CharField,
-        models.CommaSeparatedIntegerField: CharField,
         models.BooleanField: BooleanField,
-        models.NullBooleanField: BooleanField,
         models.FileField: FileField,
         models.ImageField: ImageField,
     }
@@ -954,7 +952,6 @@ class ModelSerializer((six.with_metaclass(SerializerMetaclass, BaseSerializer)))
 
         attribute_dict = {
             models.CharField: ["max_length"],
-            models.CommaSeparatedIntegerField: ["max_length"],
             models.DecimalField: ["max_digits", "decimal_places"],
             models.EmailField: ["max_length"],
             models.FileField: ["max_length"],

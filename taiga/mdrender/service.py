@@ -9,24 +9,7 @@ from django.conf import settings
 
 import hashlib
 import functools
-import bleach
-
-# BEGIN PATCH
-import html5lib
-from html5lib.serializer import HTMLSerializer
-
-
-def _serialize(domtree):
-    walker = html5lib.treewalkers.getTreeWalker('etree')
-    stream = walker(domtree)
-    serializer = HTMLSerializer(quote_attr_values=True,
-                                omit_optional_tags=False,
-                                alphabetical_attributes=True)
-
-    return serializer.render(stream)
-
-bleach._serialize = _serialize
-# END PATCH
+import nh3
 
 from django.core.cache import cache
 from django.utils.encoding import force_bytes
@@ -44,20 +27,24 @@ from .extensions.references import TaigaReferencesExtension
 from .extensions.target_link import TargetBlankLinkExtension
 from .extensions.refresh_attachment import RefreshAttachmentExtension
 
-# Bleach configuration
-bleach.ALLOWED_TAGS += ["p", "table", "thead", "tbody", "th", "tr", "td", "h1",
-                        "h2", "h3", "h4", "h5", "h6", "div", "pre", "span",
-                        "hr", "dl", "dt", "dd", "sup", "img", "del", "br",
-                        "ins", "input", "label"]
+ALLOWED_TAGS = {
+    "a", "abbr", "acronym", "b", "blockquote", "code", "em", "i", "li", "ol", "strong", "ul",
+    "p", "table", "thead", "tbody", "th", "tr", "td",
+    "h1", "h2", "h3", "h4", "h5", "h6",
+    "div", "pre", "span", "hr", "dl", "dt", "dd", "sup", "img", "del", "br",
+    "ins", "input", "label",
+}
 
-bleach.ALLOWED_STYLES.append("background")
+ALLOWED_ATTRIBUTES = {
+    "abbr": {"title"},
+    "acronym": {"title"},
+    "a": {"href", "title", "alt", "target"},
+    "img": {"alt", "src"},
+    "input": {"type", "checked"},
+    "*": {"class", "style", "id"},
+}
 
-bleach.ALLOWED_ATTRIBUTES["a"] = ["href", "title", "alt", "target"]
-bleach.ALLOWED_ATTRIBUTES["img"] = ["alt", "src"]
-bleach.ALLOWED_ATTRIBUTES["input"] = ["type", "checked"]
-bleach.ALLOWED_ATTRIBUTES["*"] = ["class", "style", "id"]
-
-ALLOWED_PROTOCOLS = ["http", "https", "ftp", "mailto"]
+ALLOWED_PROTOCOLS = {"http", "https", "ftp", "mailto"}
 
 
 def _make_extensions_list(project=None):
@@ -128,12 +115,14 @@ def _get_markdown(project):
 @cache_by_sha
 def render(project, text):
     md = _get_markdown(project)
-    return bleach.clean(md.convert(text), protocols=ALLOWED_PROTOCOLS)
+    return nh3.clean(md.convert(text), tags=ALLOWED_TAGS, attributes=ALLOWED_ATTRIBUTES,
+                     url_schemes=ALLOWED_PROTOCOLS, link_rel=None)
 
 
 def render_and_extract(project, text):
     md = _get_markdown(project)
-    result = bleach.clean(md.convert(text), protocols=ALLOWED_PROTOCOLS)
+    result = nh3.clean(md.convert(text), tags=ALLOWED_TAGS, attributes=ALLOWED_ATTRIBUTES,
+                       url_schemes=ALLOWED_PROTOCOLS, link_rel=None)
     return (result, md.extracted_data)
 
 

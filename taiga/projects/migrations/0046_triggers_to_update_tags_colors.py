@@ -13,7 +13,7 @@ from django.db import connection
 
 
 def _get_agg_array_agg_mult():
-    pg_version = connection.cursor().connection.server_version
+    pg_version = connection.pg_version
 
     if pg_version < 140000: # PostgreSQL < 14.0
         return """
@@ -36,7 +36,7 @@ def _get_agg_array_agg_mult():
 
 
 def _delete_unused_function():
-    pg_version = connection.cursor().connection.server_version
+    pg_version = connection.pg_version
 
     if pg_version < 140000: # PostgreSQL < 14.0
         return """

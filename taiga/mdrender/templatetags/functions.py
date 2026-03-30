@@ -4,14 +4,6 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 #
 # Copyright (c) 2021-present Kaleidos INC
-
-from django_jinja import library
-from jinja2.utils import markupsafe
-from taiga.mdrender.service import render
-
-
-@library.global_function
-def mdrender(project, text) -> str:
-    if text:
-        return markupsafe.Markup(render(project, text))
-    return ""
+#
+# Global function previously registered here (mdrender)
+# is now registered in taiga.base.jinja2_env.environment().

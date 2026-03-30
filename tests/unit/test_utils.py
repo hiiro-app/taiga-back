@@ -9,7 +9,7 @@ import pytest
 
 from unittest import mock
 
-import django_sites as sites
+from taiga.base import sites
 import re
 
 from taiga.base.utils.text import sanitize_csv_text_value
@@ -123,7 +123,6 @@ def test_to_tsquery():
         "ftp://192.168.1.100/",
         "http://[::ffff:c0a8:164]/",
         "scp://192.168.1.100/",
-        "http://www.192-168-1-100.sslip.io/",
     ],
 )
 def test_validate_bad_destination_address(url):

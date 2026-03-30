@@ -35,7 +35,7 @@ from argparse import RawTextHelpFormatter
 from subprocess import PIPE, Popen, call
 
 from django.core.management import call_command
-from django_jinja.management.commands import makemessages
+from django.core.management.commands import makemessages
 
 import django
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'settings.common')

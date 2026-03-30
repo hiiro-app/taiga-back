@@ -13,8 +13,6 @@ ENABLE_TELEMETRY = False
 
 SECRET_KEY = "not very secret in tests"
 
-TEMPLATES[0]["OPTIONS"]['context_processors'] += "django.template.context_processors.debug"
-
 CELERY_ENABLED = False
 
 MEDIA_ROOT = "/tmp"

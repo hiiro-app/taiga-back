@@ -9,7 +9,7 @@ import ipaddress
 import socket
 from urllib.parse import urlparse
 
-import django_sites as sites
+from taiga.base import sites
 from django.urls import reverse as django_reverse
 from django.utils.translation import gettext as _
 
@@ -34,7 +34,7 @@ def get_absolute_url(path):
 
 
 def reverse(viewname, *args, **kwargs):
-    """Same behavior as django's reverse but uses django_sites to compute absolute url."""
+    """Same behavior as django's reverse but returns an absolute url."""
     return get_absolute_url(django_reverse(viewname, *args, **kwargs))
 
 

@@ -15,11 +15,8 @@ from contextlib import closing
 
 from django.conf import settings
 from django.db import connection
-from django.db.models import Q
 from django.utils import timezone
 from django.utils.translation import gettext as _
-
-from psycopg2.extras import execute_values
 
 from taiga.base.utils import db, text
 from taiga.celery import app
@@ -130,14 +127,16 @@ def reset_userstories_kanban_order_in_bulk(
     base_order = models.UserStory.NEW_KANBAN_ORDER()
     data = ((id, base_order + index) for index, id in enumerate(bulk_userstories))
 
-    sql = """
-    UPDATE userstories_userstory
-       SET kanban_order = tmp.new_kanban_order::BIGINT
-      FROM (VALUES %s) AS tmp (id, new_kanban_order)
-     WHERE tmp.id = userstories_userstory.id
-    """
     with connection.cursor() as cursor:
-        execute_values(cursor, sql, data)
+        for userstory_id, new_order in data:
+            cursor.execute(
+                """
+                UPDATE userstories_userstory
+                   SET kanban_order = %s
+                 WHERE id = %s
+                """,
+                [new_order, userstory_id]
+            )
 
     ## Sent events of updated stories
     events.emit_event_for_ids(
@@ -221,15 +220,16 @@ def update_userstories_backlog_or_sprint_order_in_bulk(
 
     data = tuple(zip(user_story_ids, user_story_orders))
 
-    # execute query for update milestone and backlog or sprint order
-    sql = f"""
-    UPDATE userstories_userstory
-       SET {order_param} = tmp.new_order::BIGINT
-      FROM (VALUES %s) AS tmp (id, new_order)
-     WHERE tmp.id = userstories_userstory.id
-    """
     with connection.cursor() as cursor:
-        execute_values(cursor, sql, data)
+        for userstory_id, new_order in data:
+            cursor.execute(
+                f"""
+                UPDATE userstories_userstory
+                   SET {order_param} = %s
+                 WHERE id = %s
+                """,
+                [new_order, userstory_id]
+            )
 
     # execute query for update milestone for user stories and its tasks
     bulk_userstories_objects = project.user_stories.filter(id__in=bulk_userstories)
@@ -347,15 +347,16 @@ def update_userstories_kanban_order_in_bulk(
 
     data = tuple(zip(user_story_ids, user_story_kanban_orders))
 
-    # execute query for update kanban_order
-    sql = """
-    UPDATE userstories_userstory
-       SET kanban_order = tmp.new_kanban_order::BIGINT
-      FROM (VALUES %s) AS tmp (id, new_kanban_order)
-     WHERE tmp.id = userstories_userstory.id
-    """
     with connection.cursor() as cursor:
-        execute_values(cursor, sql, data)
+        for userstory_id, new_order in data:
+            cursor.execute(
+                """
+                UPDATE userstories_userstory
+                   SET kanban_order = %s
+                 WHERE id = %s
+                """,
+                [new_order, userstory_id]
+            )
 
     # execute query for update status, swimlane and kanban_order
     bulk_userstories_objects = project.user_stories.filter(id__in=bulk_userstories)
